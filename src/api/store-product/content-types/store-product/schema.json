@@ -1,0 +1,158 @@
+{
+  "kind": "collectionType",
+  "collectionName": "store_products",
+  "info": {
+    "singularName": "store-product",
+    "pluralName": "store-products",
+    "displayName": "Store Product",
+    "description": "Catalogue items: wallpapers, wall murals, window blinds, carpets, window films, contact papers, fluted panels and flatboards"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "minLength": 2
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "name",
+      "required": true
+    },
+    "sku": {
+      "type": "string",
+      "unique": true
+    },
+    "productType": {
+      "type": "enumeration",
+      "enum": [
+        "wallpaper",
+        "wall-mural",
+        "window-blind",
+        "carpet",
+        "window-film",
+        "contact-paper",
+        "fluted-panel",
+        "flatboard"
+      ],
+      "required": true
+    },
+    "category": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::category.category",
+      "inversedBy": "storeProducts"
+    },
+    "shortDescription": {
+      "type": "text",
+      "maxLength": 300
+    },
+    "description": {
+      "type": "richtext"
+    },
+    "coverImage": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "images": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["images", "videos"]
+    },
+    "price": {
+      "type": "decimal",
+      "min": 0
+    },
+    "salePrice": {
+      "type": "decimal",
+      "min": 0
+    },
+    "currency": {
+      "type": "string",
+      "default": "KES",
+      "maxLength": 3,
+      "minLength": 3
+    },
+    "pricingUnit": {
+      "type": "enumeration",
+      "enum": ["per-piece", "per-roll", "per-sqm", "per-metre", "per-panel", "per-set"],
+      "default": "per-piece"
+    },
+    "madeToMeasure": {
+      "type": "boolean",
+      "default": false
+    },
+    "priceOnRequest": {
+      "type": "boolean",
+      "default": false
+    },
+    "brand": {
+      "type": "string"
+    },
+    "material": {
+      "type": "string"
+    },
+    "color": {
+      "type": "string"
+    },
+    "finish": {
+      "type": "string"
+    },
+    "pattern": {
+      "type": "string"
+    },
+    "widthCm": {
+      "type": "decimal",
+      "min": 0
+    },
+    "lengthCm": {
+      "type": "decimal",
+      "min": 0
+    },
+    "thicknessMm": {
+      "type": "decimal",
+      "min": 0
+    },
+    "variants": {
+      "type": "component",
+      "repeatable": true,
+      "component": "store.variant"
+    },
+    "specifications": {
+      "type": "component",
+      "repeatable": true,
+      "component": "store.spec"
+    },
+    "inStock": {
+      "type": "boolean",
+      "default": true
+    },
+    "stock": {
+      "type": "integer",
+      "min": 0
+    },
+    "isFeatured": {
+      "type": "boolean",
+      "default": false
+    },
+    "isNewArrival": {
+      "type": "boolean",
+      "default": false
+    },
+    "sortOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "seo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.seo"
+    }
+  }
+}

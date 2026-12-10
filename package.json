@@ -1,8 +1,8 @@
 {
-  "name": "ruby-backend-v-2",
+  "name": "ruby-backend-v3",
   "private": true,
-  "version": "0.1.0",
-  "description": "A Strapi application",
+  "version": "0.2.0",
+  "description": "Strapi backend for an interiors store: wallpapers, wall murals, window blinds, carpets, window films, contact papers, fluted panels and flatboards",
   "scripts": {
     "develop": "strapi develop",
     "start": "strapi start",
@@ -11,13 +11,13 @@
   },
   "devDependencies": {},
   "dependencies": {
-    "@strapi/plugin-i18n": "4.9.2",
-    "@strapi/plugin-users-permissions": "4.9.2",
-    "@strapi/provider-upload-cloudinary": "^4.9.2",
-    "@strapi/strapi": "4.9.2",
-    "better-sqlite3": "8.0.1",
-    "pg": "^8.10.0",
-    "strapi-plugin-populate-deep": "^2.0.0"
+    "@strapi/plugin-i18n": "4.26.2",
+    "@strapi/plugin-users-permissions": "4.26.2",
+    "@strapi/provider-upload-cloudinary": "4.26.2",
+    "@strapi/strapi": "4.26.2",
+    "better-sqlite3": "^11.10.0",
+    "pg": "^8.11.5",
+    "strapi-plugin-populate-deep": "^3.0.1"
   },
   "author": {
     "name": "A Strapi developer"
@@ -26,7 +26,7 @@
     "uuid": "0e210214-1170-44a2-a47b-faf7ee85238d"
   },
   "engines": {
-    "node": ">=14.19.1 <=18.x.x",
+    "node": ">=18.0.0 <=20.x.x",
     "npm": ">=6.0.0"
   },
   "license": "MIT"

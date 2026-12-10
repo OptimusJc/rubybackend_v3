@@ -5,13 +5,64 @@
     "singularName": "category",
     "pluralName": "categories",
     "displayName": "Category",
-    "description": ""
+    "description": "Product categories (top-level categories have no parent). subCategory, parents and productInfo are legacy fields kept for the existing frontend."
   },
   "options": {
     "draftAndPublish": true
   },
   "pluginOptions": {},
   "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "name",
+      "required": true
+    },
+    "description": {
+      "type": "text"
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "parent": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::category.category",
+      "inversedBy": "children"
+    },
+    "children": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::category.category",
+      "mappedBy": "parent"
+    },
+    "storeProducts": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::store-product.store-product",
+      "mappedBy": "category"
+    },
+    "sortOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "isFeatured": {
+      "type": "boolean",
+      "default": false
+    },
+    "seo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.seo"
+    },
     "subCategory": {
       "type": "string"
     },

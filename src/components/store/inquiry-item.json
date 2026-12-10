@@ -1,0 +1,42 @@
+{
+  "collectionName": "components_store_inquiry_items",
+  "info": {
+    "displayName": "Inquiry item",
+    "description": "A line on a quote or order request"
+  },
+  "options": {},
+  "attributes": {
+    "product": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::store-product.store-product"
+    },
+    "productName": {
+      "type": "string"
+    },
+    "variantLabel": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "integer",
+      "min": 1,
+      "default": 1
+    },
+    "width": {
+      "type": "decimal",
+      "min": 0
+    },
+    "height": {
+      "type": "decimal",
+      "min": 0
+    },
+    "measureUnit": {
+      "type": "enumeration",
+      "enum": ["cm", "m", "mm", "ft", "in"],
+      "default": "cm"
+    },
+    "notes": {
+      "type": "text"
+    }
+  }
+}

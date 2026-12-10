@@ -28,6 +28,25 @@
       "type": "component",
       "repeatable": false,
       "component": "hours-of-operation.hours-of-operation"
+    },
+    "whatsapp": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "address": {
+      "type": "text"
+    },
+    "mapUrl": {
+      "type": "string"
+    },
+    "instagram": {
+      "type": "string"
+    },
+    "facebook": {
+      "type": "string"
+    },
+    "tiktok": {
+      "type": "string"
     }
   }
 }
