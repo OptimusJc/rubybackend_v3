@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_store_specs",
+  "info": {
+    "displayName": "Specification",
+    "description": "A label and value pair such as Roll width: 53cm or Pattern repeat: 64cm"
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "value": {
+      "type": "string",
+      "required": true
+    }
+  }
+}

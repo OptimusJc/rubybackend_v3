@@ -1,0 +1,63 @@
+{
+  "kind": "collectionType",
+  "collectionName": "inquiries",
+  "info": {
+    "singularName": "inquiry",
+    "pluralName": "inquiries",
+    "displayName": "Inquiry",
+    "description": "Quote requests, order requests and general messages from the storefront"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "type": {
+      "type": "enumeration",
+      "enum": ["quote", "order", "general"],
+      "default": "quote",
+      "required": true
+    },
+    "customerName": {
+      "type": "string",
+      "required": true,
+      "minLength": 2,
+      "maxLength": 120
+    },
+    "email": {
+      "type": "email"
+    },
+    "phone": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "preferredContact": {
+      "type": "enumeration",
+      "enum": ["phone", "whatsapp", "email"],
+      "default": "whatsapp"
+    },
+    "location": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "message": {
+      "type": "text",
+      "maxLength": 3000
+    },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "store.inquiry-item"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": ["new", "contacted", "quoted", "won", "lost"],
+      "default": "new",
+      "required": true
+    },
+    "internalNotes": {
+      "type": "text",
+      "private": true
+    }
+  }
+}
