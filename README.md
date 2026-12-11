@@ -1,8 +1,8 @@
-# Ruby Store Backend (Strapi 4)
+# Ruby Store Backend (Strapi 5)
 
 Headless CMS and API for an interiors store selling **wallpapers, wall murals, window blinds, carpets, window films, contact papers, fluted panels and flatboards**.
 
-- Strapi **4.26.2** (Node **18 to 20**; Strapi 4 does not support Node 22 yet, see `.nvmrc`)
+- Strapi **5.66** (Node **22 to 26**, see `.nvmrc`; Node 22 LTS is what this project is tested on)
 - SQLite locally, PostgreSQL in production
 - Cloudinary for media uploads
 - REST API for the storefront, admin panel for the shop team
@@ -10,13 +10,13 @@ Headless CMS and API for an interiors store selling **wallpapers, wall murals, w
 ## Quick start
 
 ```bash
-nvm use                  # Node 20
+nvm use                  # Node 22
 cp .env.example .env     # then replace every "tobemodified" secret
 yarn install
 yarn develop             # http://localhost:1337/admin
 ```
 
-Generate secrets with `node -e "console.log(require('crypto').randomBytes(16).toString('base64'))"`. `APP_KEYS` needs four comma separated values.
+Generate secrets with `node -e "console.log(require('crypto').randomBytes(16).toString('base64'))"`. `APP_KEYS` needs four comma separated values. `ENCRYPTION_KEY` is new in Strapi 5 and must also be set.
 
 On the **first boot** the app creates the 8 top-level categories (plus sub-categories, see `src/bootstrap/categories.js`) and grants the public role read access to the catalogue and create access to the inquiry form. This runs once; later permission changes made in the admin panel are never overwritten. Set `SEED_CATEGORIES=false` to skip the categories.
 
@@ -45,11 +45,16 @@ GET  /api/store-products?filters[category][slug][$eq]=window-blinds-zebra-blinds
 GET  /api/store-products?filters[category][parent][slug][$eq]=window-blinds   all blinds
 GET  /api/store-products?filters[isFeatured][$eq]=true&sort=sortOrder
 GET  /api/store-products?filters[slug][$eq]=my-product                    product page by slug
+GET  /api/store-products/:documentId                                      one product (Strapi 5 uses documentId, not the numeric id)
 GET  /api/store-products?filters[name][$containsi]=floral                 search
 POST /api/inquiries    { "data": { "type": "quote", "customerName": "...", "phone": "...", "items": [...] } }
 ```
 
-Product and category list endpoints populate images, category, variants and specifications by default. Pass your own `populate` to override.
+Product and category list endpoints populate images, category, variants and specifications by default. Pass your own `populate` to override, or add `?pLevel` (optionally `?pLevel=3`) to populate nested relations deeply.
+
+### Strapi 5 response shape
+
+Responses are flat: fields sit directly on each entry (`entry.name`), not under `entry.attributes`, and relations are plain objects or arrays (`product.category.name`, not `product.category.data.attributes.name`). Entries are addressed by `documentId`, and relations in requests connect by `documentId`, for example `"category": { "connect": [{ "documentId": "..." }] }`. Only published entries are returned by the public API.
 
 ## Inquiry form protections
 
@@ -59,7 +64,7 @@ The public inquiry endpoint only accepts whitelisted fields, always stores `stat
 
 Set `NODE_ENV=production` and the variables in `.env.example`:
 
-- `APP_URL`, `DATABASE_*` (PostgreSQL), and the four secrets
+- `APP_URL`, `DATABASE_*` (PostgreSQL), and the secrets (`APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT`, `ENCRYPTION_KEY`, `JWT_SECRET`)
 - `CORS_ORIGINS`: comma separated storefront origins (production domain and any preview domains)
 - `CLOUDINARY_NAME`, `CLOUDINARY_KEY`, `CLOUDINARY_SECRET`: required, because most hosts have no persistent disk
 - `DATABASE_SSL_SELF=false` keeps TLS certificate verification on. Set it to `true` only for a database with a self-signed certificate.
@@ -70,3 +75,7 @@ Run `yarn build` then `yarn start`.
 
 - Settings > Users & Permissions > Advanced settings: turn off **Enable sign-ups** if the store has no customer accounts. The default public role can call `/api/auth/local/register`.
 - Create an API token for server-side calls (for example from Vercel functions) instead of widening public permissions.
+
+## Upgrading an existing Strapi 4 database
+
+This branch upgrades Strapi 4.26 to 5.66. Strapi 5 migrates the database schema automatically on first boot (it adds `document_id` columns), and the migration cannot be undone. **Back up the production database first**, run the upgrade against a copy, check the admin panel and the API, then deploy. API clients must move to the flat response shape and `documentId`s described above, and replace `populate=deep` with `pLevel`.
