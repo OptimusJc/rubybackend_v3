@@ -5,7 +5,7 @@
     "singularName": "category",
     "pluralName": "categories",
     "displayName": "Category",
-    "description": "Product categories (top-level categories have no parent). subCategory, parents and productInfo are legacy fields kept for the existing frontend."
+    "description": "Main categories (e.g. Wallpapers) and their sub-categories. A category with no \"Belongs to\" is a main category. subCategory, parents and productInfo are legacy fields, hidden in the admin."
   },
   "options": {
     "draftAndPublish": true
@@ -19,7 +19,10 @@
     "slug": {
       "type": "uid",
       "targetField": "name",
-      "required": true
+      "regex": "^[A-Za-z0-9-_.~ ]*$"
+    },
+    "path": {
+      "type": "string"
     },
     "description": {
       "type": "text"

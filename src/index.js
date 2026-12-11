@@ -1,6 +1,12 @@
 'use strict';
 
 const seedCategories = require('./bootstrap/categories');
+const { registerCategoryRules, backfillCategoryPaths } = require('./bootstrap/category-rules');
+const {
+  applyCategoryAdminLayout,
+  applyProductAdminLayout,
+  LAYOUT_VERSION,
+} = require('./bootstrap/admin-layout');
 
 // Public (unauthenticated) API access the storefront needs. Granted once on
 // first boot; after that, permissions are managed in
@@ -44,7 +50,10 @@ module.exports = {
   /**
    * Runs before the application is initialized.
    */
-  register(/* { strapi } */) {},
+  register({ strapi }) {
+    // Slug clean-up and the two-level category rules (see src/bootstrap/category-rules.js)
+    registerCategoryRules(strapi);
+  },
 
   /**
    * Runs before the application starts.
@@ -68,15 +77,26 @@ module.exports = {
     const store = strapi.store({ type: 'app', name: 'ruby-store' });
     const initialized = await store.get({ key: 'initialized' });
 
-    if (initialized) return;
+    if (!initialized) {
+      await grantPublicPermissions(strapi);
 
-    await grantPublicPermissions(strapi);
+      if (process.env.SEED_CATEGORIES !== 'false') {
+        await seedCategories(strapi);
+      }
 
-    if (process.env.SEED_CATEGORIES !== 'false') {
-      await seedCategories(strapi);
+      await store.set({ key: 'initialized', value: true });
+      strapi.log.info('[bootstrap] Store defaults applied');
     }
 
-    await store.set({ key: 'initialized', value: true });
-    strapi.log.info('[bootstrap] Store defaults applied');
+    // Categories created before the "path" field existed get one.
+    await backfillCategoryPaths(strapi);
+
+    // Plain-language Category screens in the admin, applied once per layout version.
+    const layoutVersion = await store.get({ key: 'category-layout-version' });
+    if (layoutVersion !== LAYOUT_VERSION) {
+      await applyCategoryAdminLayout(strapi);
+      await applyProductAdminLayout(strapi);
+      await store.set({ key: 'category-layout-version', value: LAYOUT_VERSION });
+    }
   },
 };
