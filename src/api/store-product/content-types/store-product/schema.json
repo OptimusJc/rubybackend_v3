@@ -20,7 +20,7 @@
     "slug": {
       "type": "uid",
       "targetField": "name",
-      "required": true
+      "regex": "^[A-Za-z0-9-_.~ ]*$"
     },
     "sku": {
       "type": "string",
@@ -57,13 +57,18 @@
       "type": "media",
       "multiple": false,
       "required": false,
-      "allowedTypes": ["images"]
+      "allowedTypes": [
+        "images"
+      ]
     },
     "images": {
       "type": "media",
       "multiple": true,
       "required": false,
-      "allowedTypes": ["images", "videos"]
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
     },
     "price": {
       "type": "decimal",
@@ -81,7 +86,14 @@
     },
     "pricingUnit": {
       "type": "enumeration",
-      "enum": ["per-piece", "per-roll", "per-sqm", "per-metre", "per-panel", "per-set"],
+      "enum": [
+        "per-piece",
+        "per-roll",
+        "per-sqm",
+        "per-metre",
+        "per-panel",
+        "per-set"
+      ],
       "default": "per-piece"
     },
     "madeToMeasure": {
