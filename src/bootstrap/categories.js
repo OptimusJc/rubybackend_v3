@@ -54,20 +54,22 @@ const slugify = (value) =>
     .replace(/^-+|-+$/g, '');
 
 async function findOrCreate(strapi, { name, slug, sortOrder, parent }) {
-  const existing = await strapi.entityService.findMany('api::category.category', {
+  const existing = await strapi.documents('api::category.category').findMany({
     filters: { slug },
     limit: 1,
   });
   if (existing.length) return existing[0];
 
-  return strapi.entityService.create('api::category.category', {
+  // Strapi 5 creates drafts by default; publish immediately so the storefront
+  // can read them. Relations reference the target's documentId.
+  return strapi.documents('api::category.category').create({
     data: {
       name,
       slug,
       sortOrder,
-      parent: parent ? parent.id : null,
-      publishedAt: new Date(),
+      parent: parent ? parent.documentId : null,
     },
+    status: 'published',
   });
 }
 
