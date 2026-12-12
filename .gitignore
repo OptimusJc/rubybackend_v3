@@ -113,3 +113,6 @@ exports
 dist
 build
 .strapi-updater.json
+
+# Strapi 5 generated client files
+.strapi/

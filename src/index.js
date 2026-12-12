@@ -1,6 +1,17 @@
 'use strict';
 
 const seedCategories = require('./bootstrap/categories');
+const { registerCategoryRules, backfillCategoryPaths } = require('./bootstrap/category-rules');
+const { registerArticleRules } = require('./bootstrap/article-rules');
+const { registerProductRules, backfillProductTypes } = require('./bootstrap/product-rules');
+const {
+  applyCategoryAdminLayout,
+  applyProductAdminLayout,
+  LAYOUT_VERSION,
+  PRODUCT_LAYOUT_VERSION,
+  applyArticleAdminLayout,
+  ARTICLE_LAYOUT_VERSION,
+} = require('./bootstrap/admin-layout');
 
 // Public (unauthenticated) API access the storefront needs. Granted once on
 // first boot; after that, permissions are managed in
@@ -15,6 +26,10 @@ const PUBLIC_ACTIONS = [
   'api::contact.contact.find',
   'api::portfolio.portfolio.find',
   'api::product.product.find',
+  'api::article.article.find',
+  'api::article.article.findOne',
+  'api::blog-category.blog-category.find',
+  'api::blog-category.blog-category.findOne',
   'api::inquiry.inquiry.create',
 ];
 
@@ -44,7 +59,14 @@ module.exports = {
   /**
    * Runs before the application is initialized.
    */
-  register(/* { strapi } */) {},
+  register({ strapi }) {
+    // Slug clean-up and the two-level category rules (see src/bootstrap/category-rules.js)
+    registerCategoryRules(strapi);
+    // Product type must be a main category; Category a sub-category inside it
+    registerProductRules(strapi);
+    // Blog posts: publish date, excerpt and reading time
+    registerArticleRules(strapi);
+  },
 
   /**
    * Runs before the application starts.
@@ -68,15 +90,40 @@ module.exports = {
     const store = strapi.store({ type: 'app', name: 'ruby-store' });
     const initialized = await store.get({ key: 'initialized' });
 
-    if (initialized) return;
+    if (!initialized) {
+      await grantPublicPermissions(strapi);
 
-    await grantPublicPermissions(strapi);
+      if (process.env.SEED_CATEGORIES !== 'false') {
+        await seedCategories(strapi);
+      }
 
-    if (process.env.SEED_CATEGORIES !== 'false') {
-      await seedCategories(strapi);
+      await store.set({ key: 'initialized', value: true });
+      strapi.log.info('[bootstrap] Store defaults applied');
     }
 
-    await store.set({ key: 'initialized', value: true });
-    strapi.log.info('[bootstrap] Store defaults applied');
+    // Categories created before the "path" field existed get one.
+    await backfillCategoryPaths(strapi);
+
+    // Products saved before "Product type" was a main-category choice get one.
+    await backfillProductTypes(strapi);
+
+    // Plain-language admin screens, each applied once per layout version.
+    const layoutVersion = await store.get({ key: 'category-layout-version' });
+    if (layoutVersion !== LAYOUT_VERSION) {
+      await applyCategoryAdminLayout(strapi);
+      await store.set({ key: 'category-layout-version', value: LAYOUT_VERSION });
+    }
+
+    const productLayoutVersion = await store.get({ key: 'product-layout-version' });
+    if (productLayoutVersion !== PRODUCT_LAYOUT_VERSION) {
+      await applyProductAdminLayout(strapi);
+      await store.set({ key: 'product-layout-version', value: PRODUCT_LAYOUT_VERSION });
+    }
+
+    const articleLayoutVersion = await store.get({ key: 'article-layout-version' });
+    if (articleLayoutVersion !== ARTICLE_LAYOUT_VERSION) {
+      await applyArticleAdminLayout(strapi);
+      await store.set({ key: 'article-layout-version', value: ARTICLE_LAYOUT_VERSION });
+    }
   },
 };

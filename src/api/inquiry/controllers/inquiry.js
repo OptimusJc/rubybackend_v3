@@ -48,7 +48,8 @@ module.exports = createCoreController('api::inquiry.inquiry', () => ({
     // Honeypot: real users never fill this hidden field, bots usually do.
     // Pretend success so the bot does not adapt.
     if (body.website) {
-      return { data: { id: null }, meta: {} };
+      ctx.status = 201; // same status as a real submission
+      return { data: { id: null, documentId: null }, meta: {} };
     }
 
     const data = pick(body, ALLOWED_FIELDS);
@@ -70,6 +71,6 @@ module.exports = createCoreController('api::inquiry.inquiry', () => ({
     ctx.request.body.data = data;
 
     const result = await super.create(ctx);
-    return { data: { id: result.data.id }, meta: {} };
+    return { data: { id: result.data.id, documentId: result.data.documentId }, meta: {} };
   },
 }));

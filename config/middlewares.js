@@ -55,6 +55,8 @@ module.exports = ({ env }) => [
       formidable: { maxFileSize: 20 * 1024 * 1024 },
     },
   },
+  // Narrows admin dropdowns (Product type = main categories, Category = sub-categories)
+  "global::admin-pickers",
   "strapi::session",
   "strapi::favicon",
   "strapi::public",
