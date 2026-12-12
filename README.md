@@ -59,6 +59,20 @@ If the Category does not belong to the chosen Product type, saving is refused wi
 
 The earlier fixed `productType` list is hidden and kept up to date automatically for the original eight types (so older API filters such as `filters[productType][$eq]=carpet` still work). For new code, filter on `mainCategory` and `category`.
 
+### SEO (search engines)
+
+Categories and products both have a **Search engines (SEO)** box at the bottom of the form: click it and choose **Empty entry** to fill in a **Page title** (up to 70 characters), **Page description** (up to 170) and **Share picture**. It is optional, and categories are the best place to spend the effort: they are the pages that rank for broad searches such as "window blinds".
+
+Anything left blank is filled in by the API, so the storefront can always read `seo.metaTitle`, `seo.metaDescription` and `seo.shareImage` without its own fallback code:
+
+| Left blank | Category uses | Product uses |
+| --- | --- | --- |
+| Page title | the name | the name |
+| Page description | the description | the short description, else the description |
+| Share picture | the category picture | the cover image, else the first image |
+
+Text is cleaned of formatting and cut at a word boundary to fit (70 / 160 characters). Nothing is invented: a category with no description gets no description. Hand-written values are never changed. The storefront still has to put these values into each page's `<head>`. The logic is in `src/utils/seo.js`.
+
 The system stops common mistakes with a plain message: a missing Product type, a category that does not sit inside the chosen type, a category inside itself, a sub-category inside a sub-category (two levels only), deleting a category that still has sub-categories, and the same name twice in one place. The rules live in `src/bootstrap/category-rules.js` and `src/bootstrap/product-rules.js`; the dropdown filtering is in `src/middlewares/admin-pickers.js`; the form layout and wording are in `src/bootstrap/admin-layout.js` and are applied once per `LAYOUT_VERSION`, so later changes made in the admin (Content-Type Builder, *Configure the view*) are kept.
 
 The old `subCategory`, `parents` and `productInfo` fields still exist in the database and API but are hidden in the admin.

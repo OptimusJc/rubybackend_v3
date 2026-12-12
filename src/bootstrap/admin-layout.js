@@ -12,8 +12,8 @@
 
 const CATEGORY = 'api::category.category';
 const PRODUCT = 'api::store-product.store-product';
-const LAYOUT_VERSION = 1;
-const PRODUCT_LAYOUT_VERSION = 2;
+const LAYOUT_VERSION = 2;
+const PRODUCT_LAYOUT_VERSION = 3;
 
 const SIMPLE_FIELDS = {
   name: {
@@ -50,6 +50,11 @@ const SIMPLE_FIELDS = {
     label: 'Show on homepage',
     description: 'Switch on to feature this category on the homepage.',
   },
+  seo: {
+    label: 'Search engines (SEO)',
+    description:
+      'Optional. What Google shows for this category. Leave blank to use the category name and description.',
+  },
 };
 
 // Still in the database and the API, but kept out of the way in the admin.
@@ -57,11 +62,44 @@ const HIDDEN_FIELDS = [
   'path',
   'children',
   'storeProducts',
-  'seo',
   'subCategory',
   'parents',
   'productInfo',
 ];
+
+/** Plain labels for the fields inside the SEO box (shared by categories and products). */
+async function applySeoComponentLayout(strapi) {
+  const service = strapi.plugin('content-manager').service('components');
+  const component = strapi.components['shared.seo'];
+  const current = await service.findConfiguration(component);
+
+  const label = (name, edit) => {
+    const existing = current.metadatas[name] || {};
+    current.metadatas[name] = {
+      ...existing,
+      edit: { ...(existing.edit || {}), ...edit },
+      list: { ...(existing.list || {}), label: edit.label },
+    };
+  };
+
+  label('metaTitle', {
+    label: 'Page title',
+    description: 'Up to 70 characters. Leave blank to use the name.',
+    placeholder: 'Leave blank to use the name',
+  });
+  label('metaDescription', {
+    label: 'Page description',
+    description:
+      'Up to 170 characters. The short text under the title in Google. Leave blank to use the description.',
+    placeholder: 'Leave blank to use the description',
+  });
+  label('shareImage', {
+    label: 'Share picture',
+    description: 'Shown when the page is shared on WhatsApp or social media. Leave blank to use the main picture.',
+  });
+
+  await service.updateConfiguration(component, current);
+}
 
 async function applyCategoryAdminLayout(strapi) {
   const service = strapi.plugin('content-manager').service('content-types');
@@ -122,9 +160,12 @@ async function applyCategoryAdminLayout(strapi) {
           { name: 'sortOrder', size: 6 },
           { name: 'isFeatured', size: 6 },
         ],
+        [{ name: 'seo', size: 12 }],
       ],
     },
   });
+
+  await applySeoComponentLayout(strapi);
 
   strapi.log.info('[bootstrap] Category admin screens set up');
 }
@@ -182,6 +223,12 @@ async function applyProductAdminLayout(strapi) {
       'Leave blank: it is made from the name when you save. To choose your own, type it here (lowercase letters, numbers and dashes).',
     placeholder: 'Made automatically when you save',
   });
+  tweak('seo', {
+    label: 'Search engines (SEO)',
+    description:
+      'Optional. What Google shows for this product. Leave blank to use the product name and short description.',
+  });
+  await applySeoComponentLayout(strapi);
 
   // Put the two pickers on the second row, right under name and slug.
   const moved = ['productType', 'mainCategory', 'category'];

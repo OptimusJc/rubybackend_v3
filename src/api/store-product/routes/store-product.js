@@ -1,6 +1,7 @@
 'use strict';
 
 const { createCoreRouter } = require('@strapi/strapi').factories;
+const { seoFallbackMiddleware } = require('../../../utils/seo');
 
 /**
  * Populate the fields a storefront always needs when the client has not asked
@@ -22,9 +23,16 @@ const defaultPopulate = (ctx, next) => {
   return next();
 };
 
+// Empty SEO title / description / image fall back to the product itself.
+const seoFallback = seoFallbackMiddleware((product) => ({
+  title: product.name,
+  description: product.shortDescription || product.description,
+  image: product.coverImage || (Array.isArray(product.images) && product.images[0]) || null,
+}));
+
 module.exports = createCoreRouter('api::store-product.store-product', {
   config: {
-    find: { middlewares: [defaultPopulate] },
-    findOne: { middlewares: [defaultPopulate] },
+    find: { middlewares: [defaultPopulate, seoFallback] },
+    findOne: { middlewares: [defaultPopulate, seoFallback] },
   },
 });
