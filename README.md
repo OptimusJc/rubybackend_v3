@@ -99,6 +99,29 @@ Product and category list endpoints populate images, category, variants and spec
 
 Responses are flat: fields sit directly on each entry (`entry.name`), not under `entry.attributes`, and relations are plain objects or arrays (`product.category.name`, not `product.category.data.attributes.name`). Entries are addressed by `documentId`, and relations in requests connect by `documentId`, for example `"category": { "connect": [{ "documentId": "..." }] }`. Only published entries are returned by the public API.
 
+## Bulk product import (CSV)
+
+For loading many products at once. In the admin panel open **Import products** (left menu, upload icon; shown to anyone allowed to create Store Products).
+
+1. **Download template** and fill it in with Excel or Google Sheets, one product per row. Required: **Name** and **Product type**.
+2. Save as **CSV** and **Choose file**.
+3. **Check file** lists every problem without saving anything, then **Import** saves the valid rows and skips the rest, with the reason shown per row.
+
+| Column | Notes |
+| --- | --- |
+| Product type | A main category name or slug, e.g. `Window Blinds`. |
+| Category | Optional sub-category inside that type, e.g. `Zebra Blinds`. Must belong to the chosen type. |
+| SKU | The product code. A SKU that already exists **updates** that product (empty cells keep the existing value); a new SKU creates one. |
+| Price, Sale price | `1850`, `1,850` and `KES 1850` all work. |
+| Pricing unit | `per-roll`, `per roll`, `per sqm`, ... (per-piece, per-roll, per-sqm, per-metre, per-panel, per-set). |
+| In stock, Featured, New arrival, Made to measure, Price on request | `yes` / `no`. |
+| Publish | `yes` publishes the product; empty or `no` saves new products as Draft. Updating a live product without Publish `yes` leaves it Modified until published. |
+| Slug | Optional; made from the name when empty. |
+
+Also accepted: Short description, Description, Brand, Material, Colour, Finish, Pattern, Width (cm), Length (cm), Thickness (mm), Stock, Currency (default KES). Semicolon-separated files from some Excel regions work too. Up to 1000 rows per file. Pictures, variants and SEO are not in the CSV; add them on each product afterwards. Unknown columns are ignored and reported.
+
+Technical: the page calls `GET /admin/product-import/template` and `POST /admin/product-import/run` (`{ csv, mode: "check" | "import" }`). Both need an admin login with permission to create Store Products. The logic is in `src/bootstrap/product-import.js`, the page in `src/admin/`.
+
 ## Blog
 
 ### Writing a post (admin)
