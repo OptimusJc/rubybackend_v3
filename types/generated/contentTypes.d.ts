@@ -742,7 +742,7 @@ export interface ApiStoreProductStoreProduct
   extends Struct.CollectionTypeSchema {
   collectionName: 'store_products';
   info: {
-    description: 'Catalogue items: wallpapers, wall murals, window blinds, carpets, window films, contact papers, fluted panels and flatboards';
+    description: 'Catalogue items. "Product type" (mainCategory) is a main category such as Wallpapers; "Category" is an optional sub-category inside it. productType (fixed list) is legacy and filled in automatically.';
     displayName: 'Store Product';
     pluralName: 'store-products';
     singularName: 'store-product';
@@ -784,6 +784,11 @@ export interface ApiStoreProductStoreProduct
     > &
       Schema.Attribute.Private;
     madeToMeasure: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    mainCategory: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::category.category'
+    > &
+      Schema.Attribute.Required;
     material: Schema.Attribute.String;
     name: Schema.Attribute.String &
       Schema.Attribute.Required &
@@ -815,8 +820,7 @@ export interface ApiStoreProductStoreProduct
         'fluted-panel',
         'flatboard',
       ]
-    > &
-      Schema.Attribute.Required;
+    >;
     publishedAt: Schema.Attribute.DateTime;
     salePrice: Schema.Attribute.Decimal &
       Schema.Attribute.SetMinMax<
