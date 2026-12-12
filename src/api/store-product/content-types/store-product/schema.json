@@ -5,7 +5,7 @@
     "singularName": "store-product",
     "pluralName": "store-products",
     "displayName": "Store Product",
-    "description": "Catalogue items: wallpapers, wall murals, window blinds, carpets, window films, contact papers, fluted panels and flatboards"
+    "description": "Catalogue items. \"Product type\" (mainCategory) is a main category such as Wallpapers; \"Category\" is an optional sub-category inside it. productType (fixed list) is legacy and filled in automatically."
   },
   "options": {
     "draftAndPublish": true
@@ -37,7 +37,12 @@
         "contact-paper",
         "fluted-panel",
         "flatboard"
-      ],
+      ]
+    },
+    "mainCategory": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::category.category",
       "required": true
     },
     "category": {

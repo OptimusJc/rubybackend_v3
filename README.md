@@ -24,7 +24,7 @@ On the **first boot** the app creates the 8 top-level categories (plus sub-categ
 
 | Type | Purpose |
 | --- | --- |
-| **Store Product** (`/api/store-products`) | Catalogue items. `productType` is one of `wallpaper`, `wall-mural`, `window-blind`, `carpet`, `window-film`, `contact-paper`, `fluted-panel`, `flatboard`. |
+| **Store Product** (`/api/store-products`) | Catalogue items. **Product type** (`mainCategory`, required) is a main category such as Wallpapers; **Category** (`category`, optional) is a sub-category inside it. |
 | **Category** (`/api/categories`) | Two-level tree through `parent` / `children`. Top-level categories have no parent. Each has a readable `path` such as `Wallpapers › Kids`. |
 | **Banner** (`/api/banners`) | Homepage and promo banners. |
 | **Inquiry** (`POST /api/inquiries`) | Quote, order and general requests. Write-only from the API; manage entries in the admin panel. |
@@ -46,7 +46,20 @@ Open **Content Manager > Category**. The list reads like a tree (`Wallpapers`, `
 - **Slugs** (the web address part): leave the box blank and it is made from the name when you save (`Tiles & Stone` becomes `tiles-and-stone`; a repeat gets `-1`). To choose your own, type it, and spaces and capitals are cleaned up for you (`My Rugs PAGE` becomes `my-rugs-page`). Renaming a category does **not** change its slug, so shop links keep working. To rebuild a slug from the name, clear the box and save.
 - **Products** pick their category from the same list, shown as `Wallpapers › Kids`, so two "Kids" are never confused. Product slugs work the same way.
 
-The system stops common mistakes with a plain message: a category inside itself, a sub-category inside a sub-category (two levels only), deleting a category that still has sub-categories, and the same name twice in one place. The rules live in `src/bootstrap/category-rules.js`; the form layout and wording are in `src/bootstrap/admin-layout.js` and are applied once per `LAYOUT_VERSION`, so later changes made in the admin (Content-Type Builder, *Configure the view*) are kept.
+### Adding a product
+
+Open **Content Manager > Store Product > Create new entry**.
+
+1. Type the **name**. Leave the slug blank.
+2. **Product type** (required): pick a main category, for example Wallpapers. The list is your main categories, so a main category you add later appears here automatically.
+3. **Category** (optional): pick a sub-category inside that type, for example `Wallpapers › Kids`. This list shows sub-categories only, and typing narrows it. Leave it empty for types that have no sub-categories (Fluted Panels, Flatboards).
+4. Fill in the rest and **Save**. **Publish** when the product should appear in the shop.
+
+If the Category does not belong to the chosen Product type, saving is refused with a message saying which type it belongs to.
+
+The earlier fixed `productType` list is hidden and kept up to date automatically for the original eight types (so older API filters such as `filters[productType][$eq]=carpet` still work). For new code, filter on `mainCategory` and `category`.
+
+The system stops common mistakes with a plain message: a missing Product type, a category that does not sit inside the chosen type, a category inside itself, a sub-category inside a sub-category (two levels only), deleting a category that still has sub-categories, and the same name twice in one place. The rules live in `src/bootstrap/category-rules.js` and `src/bootstrap/product-rules.js`; the dropdown filtering is in `src/middlewares/admin-pickers.js`; the form layout and wording are in `src/bootstrap/admin-layout.js` and are applied once per `LAYOUT_VERSION`, so later changes made in the admin (Content-Type Builder, *Configure the view*) are kept.
 
 The old `subCategory`, `parents` and `productInfo` fields still exist in the database and API but are hidden in the admin.
 
@@ -54,9 +67,9 @@ The old `subCategory`, `parents` and `productInfo` fields still exist in the dat
 
 ```
 GET  /api/categories?filters[parent][id][$null]=true&sort=sortOrder      top-level categories
-GET  /api/store-products?filters[productType][$eq]=carpet&pagination[pageSize]=12
-GET  /api/store-products?filters[category][slug][$eq]=window-blinds-zebra-blinds
-GET  /api/store-products?filters[category][parent][slug][$eq]=window-blinds   all blinds
+GET  /api/store-products?filters[mainCategory][slug][$eq]=carpets&pagination[pageSize]=12   all carpets
+GET  /api/store-products?filters[category][slug][$eq]=window-blinds-zebra-blinds            one sub-category
+GET  /api/store-products?filters[mainCategory][slug][$eq]=window-blinds                     all blinds
 GET  /api/store-products?filters[isFeatured][$eq]=true&sort=sortOrder
 GET  /api/store-products?filters[slug][$eq]=my-product                    product page by slug
 GET  /api/store-products/:documentId                                      one product (Strapi 5 uses documentId, not the numeric id)

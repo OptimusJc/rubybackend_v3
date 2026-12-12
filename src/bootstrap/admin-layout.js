@@ -13,6 +13,7 @@
 const CATEGORY = 'api::category.category';
 const PRODUCT = 'api::store-product.store-product';
 const LAYOUT_VERSION = 1;
+const PRODUCT_LAYOUT_VERSION = 2;
 
 const SIMPLE_FIELDS = {
   name: {
@@ -129,8 +130,9 @@ async function applyCategoryAdminLayout(strapi) {
 }
 
 /**
- * Store Product form: the category picker shows "Wallpapers › Kids" (so the two
- * "Kids" can be told apart) and the slug explains itself.
+ * Store Product form: "Product type" (a main category) and "Category" (a
+ * sub-category inside it) sit together near the top, with plain-language help.
+ * The dropdown contents are narrowed by src/middlewares/admin-pickers.js.
  */
 async function applyProductAdminLayout(strapi) {
   const service = strapi.plugin('content-manager').service('content-types');
@@ -148,15 +150,32 @@ async function applyProductAdminLayout(strapi) {
   };
 
   tweak(
+    'mainCategory',
+    {
+      label: 'Product type',
+      description: 'What kind of product this is. Pick a main category, for example: Wallpapers.',
+      placeholder: 'Choose a product type',
+      mainField: 'name',
+      visible: true,
+      editable: true,
+    },
+    { label: 'Product type', mainField: 'name' }
+  );
+  tweak(
     'category',
     {
       label: 'Category',
-      description: 'Where this product belongs, for example: Window Blinds › Zebra Blinds.',
-      placeholder: 'Pick a category',
+      description:
+        'Optional. Pick a sub-category inside the product type, for example: Wallpapers › Kids. Leave empty if the type has no sub-categories.',
+      placeholder: 'Pick a sub-category (optional)',
       mainField: 'path',
+      visible: true,
+      editable: true,
     },
     { label: 'Category', mainField: 'path' }
   );
+  // The old fixed list is filled in automatically; no need to show it.
+  tweak('productType', { visible: false, editable: false });
   tweak('slug', {
     label: 'Web address (slug)',
     description:
@@ -164,8 +183,32 @@ async function applyProductAdminLayout(strapi) {
     placeholder: 'Made automatically when you save',
   });
 
-  await service.updateConfiguration(contentType, { ...current, metadatas });
-  strapi.log.info('[bootstrap] Store Product admin screen tweaked');
+  // Put the two pickers on the second row, right under name and slug.
+  const moved = ['productType', 'mainCategory', 'category'];
+  const rows = ((current.layouts && current.layouts.edit) || [])
+    .map((row) => row.filter((field) => !moved.includes(field.name)))
+    .filter((row) => row.length);
+  rows.splice(Math.min(1, rows.length), 0, [
+    { name: 'mainCategory', size: 6 },
+    { name: 'category', size: 6 },
+  ]);
+
+  const attributes = strapi.contentTypes[PRODUCT].attributes;
+  const list = ['name', 'mainCategory', 'category', 'price', 'inStock', 'isFeatured'].filter(
+    (name) => attributes[name]
+  );
+
+  await service.updateConfiguration(contentType, {
+    ...current,
+    metadatas,
+    layouts: { ...(current.layouts || {}), edit: rows, list },
+  });
+  strapi.log.info('[bootstrap] Store Product admin screen set up');
 }
 
-module.exports = { applyCategoryAdminLayout, applyProductAdminLayout, LAYOUT_VERSION };
+module.exports = {
+  applyCategoryAdminLayout,
+  applyProductAdminLayout,
+  LAYOUT_VERSION,
+  PRODUCT_LAYOUT_VERSION,
+};

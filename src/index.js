@@ -2,10 +2,12 @@
 
 const seedCategories = require('./bootstrap/categories');
 const { registerCategoryRules, backfillCategoryPaths } = require('./bootstrap/category-rules');
+const { registerProductRules, backfillProductTypes } = require('./bootstrap/product-rules');
 const {
   applyCategoryAdminLayout,
   applyProductAdminLayout,
   LAYOUT_VERSION,
+  PRODUCT_LAYOUT_VERSION,
 } = require('./bootstrap/admin-layout');
 
 // Public (unauthenticated) API access the storefront needs. Granted once on
@@ -53,6 +55,8 @@ module.exports = {
   register({ strapi }) {
     // Slug clean-up and the two-level category rules (see src/bootstrap/category-rules.js)
     registerCategoryRules(strapi);
+    // Product type must be a main category; Category a sub-category inside it
+    registerProductRules(strapi);
   },
 
   /**
@@ -91,12 +95,20 @@ module.exports = {
     // Categories created before the "path" field existed get one.
     await backfillCategoryPaths(strapi);
 
-    // Plain-language Category screens in the admin, applied once per layout version.
+    // Products saved before "Product type" was a main-category choice get one.
+    await backfillProductTypes(strapi);
+
+    // Plain-language admin screens, each applied once per layout version.
     const layoutVersion = await store.get({ key: 'category-layout-version' });
     if (layoutVersion !== LAYOUT_VERSION) {
       await applyCategoryAdminLayout(strapi);
-      await applyProductAdminLayout(strapi);
       await store.set({ key: 'category-layout-version', value: LAYOUT_VERSION });
+    }
+
+    const productLayoutVersion = await store.get({ key: 'product-layout-version' });
+    if (productLayoutVersion !== PRODUCT_LAYOUT_VERSION) {
+      await applyProductAdminLayout(strapi);
+      await store.set({ key: 'product-layout-version', value: PRODUCT_LAYOUT_VERSION });
     }
   },
 };
