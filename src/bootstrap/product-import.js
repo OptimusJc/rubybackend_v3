@@ -21,7 +21,6 @@
  *    the Category must sit inside the chosen Product type.
  */
 
-const { parse } = require('csv-parse/sync');
 const slugifyLib = require('@sindresorhus/slugify');
 const { errors } = require('@strapi/utils');
 
@@ -131,7 +130,20 @@ function toPricingUnit(raw, allowed) {
   return allowed.includes(text) ? text : null;
 }
 
+// Loaded when first used, so a missing install only affects the import page,
+// not the whole admin panel.
+function loadParser() {
+  try {
+    return require('csv-parse/sync').parse;
+  } catch (error) {
+    throw new ValidationError(
+      'The CSV reader is not installed on the server yet. Run "yarn install" and restart Strapi.'
+    );
+  }
+}
+
 function readCsv(text) {
+  const parse = loadParser();
   const clean = String(text || '').replace(/^﻿/, '');
   if (!clean.trim()) throw new ValidationError('The file is empty.');
 
