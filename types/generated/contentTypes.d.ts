@@ -523,7 +523,7 @@ export interface ApiBannerBanner extends Struct.CollectionTypeSchema {
 export interface ApiCategoryCategory extends Struct.CollectionTypeSchema {
   collectionName: 'categories';
   info: {
-    description: 'Product categories (top-level categories have no parent). subCategory, parents and productInfo are legacy fields kept for the existing frontend.';
+    description: 'Main categories (e.g. Wallpapers) and their sub-categories. A category with no "Belongs to" is a main category. subCategory, parents and productInfo are legacy fields, hidden in the admin.';
     displayName: 'Category';
     pluralName: 'categories';
     singularName: 'category';
@@ -548,13 +548,14 @@ export interface ApiCategoryCategory extends Struct.CollectionTypeSchema {
     name: Schema.Attribute.String & Schema.Attribute.Required;
     parent: Schema.Attribute.Relation<'manyToOne', 'api::category.category'>;
     parents: Schema.Attribute.Relation<'oneToMany', 'api::category.category'>;
+    path: Schema.Attribute.String;
     productInfo: Schema.Attribute.Component<
       'product-component.product-component',
       true
     >;
     publishedAt: Schema.Attribute.DateTime;
     seo: Schema.Attribute.Component<'shared.seo', false>;
-    slug: Schema.Attribute.UID<'name'> & Schema.Attribute.Required;
+    slug: Schema.Attribute.UID<'name'>;
     sortOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     storeProducts: Schema.Attribute.Relation<
       'oneToMany',
@@ -830,7 +831,7 @@ export interface ApiStoreProductStoreProduct
         maxLength: 300;
       }>;
     sku: Schema.Attribute.String & Schema.Attribute.Unique;
-    slug: Schema.Attribute.UID<'name'> & Schema.Attribute.Required;
+    slug: Schema.Attribute.UID<'name'>;
     sortOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     specifications: Schema.Attribute.Component<'store.spec', true>;
     stock: Schema.Attribute.Integer &

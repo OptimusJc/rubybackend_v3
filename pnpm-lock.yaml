@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@sindresorhus/slugify':
+        specifier: 1.1.0
+        version: 1.1.0
       '@strapi/plugin-users-permissions':
         specifier: 5.66.0
         version: 5.66.0(22a4d5ec126b211cf202ee7fc0fc6818)
