@@ -2,12 +2,15 @@
 
 const seedCategories = require('./bootstrap/categories');
 const { registerCategoryRules, backfillCategoryPaths } = require('./bootstrap/category-rules');
+const { registerArticleRules } = require('./bootstrap/article-rules');
 const { registerProductRules, backfillProductTypes } = require('./bootstrap/product-rules');
 const {
   applyCategoryAdminLayout,
   applyProductAdminLayout,
   LAYOUT_VERSION,
   PRODUCT_LAYOUT_VERSION,
+  applyArticleAdminLayout,
+  ARTICLE_LAYOUT_VERSION,
 } = require('./bootstrap/admin-layout');
 
 // Public (unauthenticated) API access the storefront needs. Granted once on
@@ -23,6 +26,10 @@ const PUBLIC_ACTIONS = [
   'api::contact.contact.find',
   'api::portfolio.portfolio.find',
   'api::product.product.find',
+  'api::article.article.find',
+  'api::article.article.findOne',
+  'api::blog-category.blog-category.find',
+  'api::blog-category.blog-category.findOne',
   'api::inquiry.inquiry.create',
 ];
 
@@ -57,6 +64,8 @@ module.exports = {
     registerCategoryRules(strapi);
     // Product type must be a main category; Category a sub-category inside it
     registerProductRules(strapi);
+    // Blog posts: publish date, excerpt and reading time
+    registerArticleRules(strapi);
   },
 
   /**
@@ -109,6 +118,12 @@ module.exports = {
     if (productLayoutVersion !== PRODUCT_LAYOUT_VERSION) {
       await applyProductAdminLayout(strapi);
       await store.set({ key: 'product-layout-version', value: PRODUCT_LAYOUT_VERSION });
+    }
+
+    const articleLayoutVersion = await store.get({ key: 'article-layout-version' });
+    if (articleLayoutVersion !== ARTICLE_LAYOUT_VERSION) {
+      await applyArticleAdminLayout(strapi);
+      await store.set({ key: 'article-layout-version', value: ARTICLE_LAYOUT_VERSION });
     }
   },
 };

@@ -12,8 +12,10 @@
 
 const CATEGORY = 'api::category.category';
 const PRODUCT = 'api::store-product.store-product';
-const LAYOUT_VERSION = 1;
-const PRODUCT_LAYOUT_VERSION = 2;
+const LAYOUT_VERSION = 2;
+const PRODUCT_LAYOUT_VERSION = 3;
+const ARTICLE = 'api::article.article';
+const ARTICLE_LAYOUT_VERSION = 1;
 
 const SIMPLE_FIELDS = {
   name: {
@@ -50,6 +52,11 @@ const SIMPLE_FIELDS = {
     label: 'Show on homepage',
     description: 'Switch on to feature this category on the homepage.',
   },
+  seo: {
+    label: 'Search engines (SEO)',
+    description:
+      'Optional. What Google shows for this category. Leave blank to use the category name and description.',
+  },
 };
 
 // Still in the database and the API, but kept out of the way in the admin.
@@ -57,11 +64,44 @@ const HIDDEN_FIELDS = [
   'path',
   'children',
   'storeProducts',
-  'seo',
   'subCategory',
   'parents',
   'productInfo',
 ];
+
+/** Plain labels for the fields inside the SEO box (shared by categories and products). */
+async function applySeoComponentLayout(strapi) {
+  const service = strapi.plugin('content-manager').service('components');
+  const component = strapi.components['shared.seo'];
+  const current = await service.findConfiguration(component);
+
+  const label = (name, edit) => {
+    const existing = current.metadatas[name] || {};
+    current.metadatas[name] = {
+      ...existing,
+      edit: { ...(existing.edit || {}), ...edit },
+      list: { ...(existing.list || {}), label: edit.label },
+    };
+  };
+
+  label('metaTitle', {
+    label: 'Page title',
+    description: 'Up to 70 characters. Leave blank to use the name.',
+    placeholder: 'Leave blank to use the name',
+  });
+  label('metaDescription', {
+    label: 'Page description',
+    description:
+      'Up to 170 characters. The short text under the title in Google. Leave blank to use the description.',
+    placeholder: 'Leave blank to use the description',
+  });
+  label('shareImage', {
+    label: 'Share picture',
+    description: 'Shown when the page is shared on WhatsApp or social media. Leave blank to use the main picture.',
+  });
+
+  await service.updateConfiguration(component, current);
+}
 
 async function applyCategoryAdminLayout(strapi) {
   const service = strapi.plugin('content-manager').service('content-types');
@@ -122,9 +162,12 @@ async function applyCategoryAdminLayout(strapi) {
           { name: 'sortOrder', size: 6 },
           { name: 'isFeatured', size: 6 },
         ],
+        [{ name: 'seo', size: 12 }],
       ],
     },
   });
+
+  await applySeoComponentLayout(strapi);
 
   strapi.log.info('[bootstrap] Category admin screens set up');
 }
@@ -182,6 +225,12 @@ async function applyProductAdminLayout(strapi) {
       'Leave blank: it is made from the name when you save. To choose your own, type it here (lowercase letters, numbers and dashes).',
     placeholder: 'Made automatically when you save',
   });
+  tweak('seo', {
+    label: 'Search engines (SEO)',
+    description:
+      'Optional. What Google shows for this product. Leave blank to use the product name and short description.',
+  });
+  await applySeoComponentLayout(strapi);
 
   // Put the two pickers on the second row, right under name and slug.
   const moved = ['productType', 'mainCategory', 'category'];
@@ -206,7 +255,93 @@ async function applyProductAdminLayout(strapi) {
   strapi.log.info('[bootstrap] Store Product admin screen set up');
 }
 
+async function applyArticleAdminLayout(strapi) {
+  const service = strapi.plugin('content-manager').service('content-types');
+  const contentType = strapi.contentTypes[ARTICLE];
+  const current = await service.findConfiguration(contentType);
+  const metadatas = { ...(current.metadatas || {}) };
+
+  const tweak = (name, edit, list = {}) => {
+    const existing = metadatas[name] || {};
+    metadatas[name] = {
+      ...existing,
+      edit: { ...(existing.edit || {}), ...edit },
+      list: { ...(existing.list || {}), ...list },
+    };
+  };
+
+  tweak('title', { label: 'Title', placeholder: 'For example: How to choose a wallpaper' });
+  tweak('slug', {
+    label: 'Web address (slug)',
+    description:
+      'Leave blank: it is made from the title when you save. To choose your own, type it here (lowercase letters, numbers and dashes).',
+    placeholder: 'Made automatically when you save',
+  });
+  tweak('coverImage', {
+    label: 'Cover picture',
+    description: 'The main picture, shown at the top of the post and on blog cards.',
+  });
+  tweak(
+    'blogCategory',
+    {
+      label: 'Topic',
+      description: 'Groups posts, for example: Decorating tips.',
+      placeholder: 'Choose a topic (optional)',
+      mainField: 'name',
+    },
+    { label: 'Topic', mainField: 'name' }
+  );
+  tweak('excerpt', {
+    label: 'Short summary',
+    description:
+      'One or two sentences shown on blog cards. Leave blank to use the start of the post.',
+  });
+  tweak('content', { label: 'Post', description: 'Write the post here. Use the toolbar for headings, lists, links and pictures.' });
+  tweak('authorName', { label: 'Written by', placeholder: 'For example: Ruby Interiors team' });
+  tweak('publishedOn', {
+    label: 'Date shown on the post',
+    description: 'Leave blank to use today. Posts are listed newest first by this date.',
+  }, { label: 'Date' });
+  tweak('isFeatured', { label: 'Feature on homepage' });
+  tweak('relatedProducts', {
+    label: 'Products mentioned',
+    description: 'Optional. Products to show with this post.',
+    mainField: 'name',
+  });
+  tweak('seo', {
+    label: 'Search engines (SEO)',
+    description:
+      'Optional. What Google shows for this post. Leave blank to use the title and short summary.',
+  });
+  tweak('readingMinutes', { visible: false, editable: false });
+  await applySeoComponentLayout(strapi);
+
+  const edit = [
+    [{ name: 'title', size: 8 }, { name: 'slug', size: 4 }],
+    [{ name: 'coverImage', size: 6 }, { name: 'blogCategory', size: 6 }],
+    [{ name: 'excerpt', size: 12 }],
+    [{ name: 'content', size: 12 }],
+    [{ name: 'authorName', size: 4 }, { name: 'publishedOn', size: 4 }, { name: 'isFeatured', size: 4 }],
+    [{ name: 'relatedProducts', size: 12 }],
+    [{ name: 'seo', size: 12 }],
+  ];
+
+  await service.updateConfiguration(contentType, {
+    ...current,
+    metadatas,
+    settings: { ...(current.settings || {}), mainField: 'title', defaultSortBy: 'publishedOn', defaultSortOrder: 'DESC' },
+    layouts: {
+      ...(current.layouts || {}),
+      edit,
+      list: ['title', 'blogCategory', 'publishedOn', 'isFeatured'],
+    },
+  });
+  strapi.log.info('[bootstrap] Blog Post admin screen set up');
+}
+
 module.exports = {
+  applyArticleAdminLayout,
+  ARTICLE_LAYOUT_VERSION,
   applyCategoryAdminLayout,
   applyProductAdminLayout,
   LAYOUT_VERSION,
