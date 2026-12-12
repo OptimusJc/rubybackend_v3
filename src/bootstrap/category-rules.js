@@ -26,7 +26,12 @@ const { ValidationError } = errors;
 
 const CATEGORY = 'api::category.category';
 const PRODUCT = 'api::store-product.store-product';
-const SLUG_TYPES = [CATEGORY, PRODUCT];
+const ARTICLE = 'api::article.article';
+const BLOG_CATEGORY = 'api::blog-category.blog-category';
+const SLUG_TYPES = [CATEGORY, PRODUCT, ARTICLE, BLOG_CATEGORY];
+// The field each type's slug is made from.
+const NAME_FIELD = { [ARTICLE]: 'title' };
+const nameFieldOf = (uid) => NAME_FIELD[uid] || 'name';
 const SEPARATOR = ' › ';
 
 const categoryDb = (strapi) => strapi.db.query(CATEGORY);
@@ -144,19 +149,24 @@ async function normaliseSlug(strapi, ctx, data) {
   const isCreate = ctx.action === 'create';
   if (!isCreate && !slugWasBlanked) return;
 
-  let name = data.name;
+  const nameField = nameFieldOf(ctx.uid);
+  let name = data[nameField];
   if (typeof name !== 'string' || !name.trim()) {
     const existing = await strapi.db.query(ctx.uid).findOne({
       where: { documentId: ctx.params.documentId },
     });
-    name = existing && existing.name;
+    name = existing && existing[nameField];
   }
   if (typeof name !== 'string' || !name.trim()) return;
 
   data.slug = await strapi
     .plugin('content-manager')
     .service('uid')
-    .generateUIDField({ contentTypeUID: ctx.uid, field: 'slug', data: { ...data, name } });
+    .generateUIDField({
+      contentTypeUID: ctx.uid,
+      field: 'slug',
+      data: { ...data, [nameField]: name },
+    });
 }
 
 /**

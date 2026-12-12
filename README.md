@@ -28,6 +28,8 @@ On the **first boot** the app creates the 8 top-level categories (plus sub-categ
 | **Category** (`/api/categories`) | Two-level tree through `parent` / `children`. Top-level categories have no parent. Each has a readable `path` such as `Wallpapers › Kids`. |
 | **Banner** (`/api/banners`) | Homepage and promo banners. |
 | **Inquiry** (`POST /api/inquiries`) | Quote, order and general requests. Write-only from the API; manage entries in the admin panel. |
+| **Blog Post** (`/api/articles`) | Blog posts. Rich-text `content` stored as JSON blocks, cover picture, **Topic** (`blogCategory`), author, date, related products and SEO. |
+| **Blog Topic** (`/api/blog-categories`) | Groups blog posts, for example "Decorating tips". No publish step needed. |
 | **Contact** (`/api/contact`) | Single type: phone, WhatsApp, address, hours, social links. |
 
 A Store Product has the shared fields (name, slug, SKU, price, sale price, currency, `pricingUnit`, images, brand, material, colour, finish, pattern), size fields (`widthCm`, `lengthCm`, `thicknessMm`), repeatable **variants** (colourway, size, own price and stock) and free-form **specifications** (label and value, e.g. "Pattern repeat: 64cm"). `madeToMeasure` and `priceOnRequest` cover custom blinds and murals.
@@ -96,6 +98,65 @@ Product and category list endpoints populate images, category, variants and spec
 ### Strapi 5 response shape
 
 Responses are flat: fields sit directly on each entry (`entry.name`), not under `entry.attributes`, and relations are plain objects or arrays (`product.category.name`, not `product.category.data.attributes.name`). Entries are addressed by `documentId`, and relations in requests connect by `documentId`, for example `"category": { "connect": [{ "documentId": "..." }] }`. Only published entries are returned by the public API.
+
+## Blog
+
+### Writing a post (admin)
+
+1. **Content Manager > Blog Post > Create new entry**.
+2. Fill in **Title** and write the **Post** (toolbar: headings, bold, lists, links, quotes, pictures). Only these two are required.
+3. Optional: **Cover picture**, **Topic**, **Short summary**, **Written by**, **Products mentioned**, **Search engines (SEO)**.
+4. **Save** keeps it as a Draft; **Publish** puts it on the website. Unpublish from the same screen (see the publish and unpublish guide).
+
+Made automatically, and editable: the web address (slug) from the title; the date (today) when blank; the short summary from the start of the post when blank (clear it and save to make a fresh one); the reading time in minutes. Blank SEO title and description fall back to the post title and short summary. Topics are created under **Content Manager > Blog Topic**.
+
+### Fetching posts (API)
+
+```
+GET /api/blog-categories?sort=name                                    topics
+GET /api/articles?pagination[pageSize]=9                              latest posts, newest first (no body text)
+GET /api/articles?filters[blogCategory][slug][$eq]=decorating-tips    posts in one topic
+GET /api/articles?filters[isFeatured][$eq]=true                       featured posts
+GET /api/articles?filters[slug][$eq]=how-to-choose-a-wallpaper        one full post, with content, cover, topic, related products
+GET /api/articles?filters[title][$containsi]=wallpaper                search
+```
+
+The list returns title, slug, excerpt, authorName, publishedOn, isFeatured, readingMinutes, coverImage, blogCategory and seo, so blog cards stay light. A request filtered by `slug` returns the whole post, including `content`. Pass your own `fields` / `populate` to change either.
+
+### Rendering on the React site
+
+`content` is Strapi's "blocks" JSON. Render it with the official renderer:
+
+```
+npm install @strapi/blocks-react-renderer
+```
+
+```jsx
+import { BlocksRenderer } from '@strapi/blocks-react-renderer';
+
+const API = process.env.REACT_APP_API_URL; // or your Vercel env var
+
+export async function getPost(slug) {
+  const res = await fetch(`${API}/api/articles?filters[slug][$eq]=${encodeURIComponent(slug)}`);
+  const { data } = await res.json();
+  return data[0] || null; // null: show a 404 page
+}
+
+export function Post({ post }) {
+  const cover = post.coverImage?.url;
+  return (
+    <article>
+      <title>{post.seo.metaTitle}</title>
+      {cover && <img src={cover} alt={post.coverImage.alternativeText || post.title} />}
+      <h1>{post.title}</h1>
+      <p>{post.publishedOn} · {post.readingMinutes} min read</p>
+      <BlocksRenderer content={post.content} />
+    </article>
+  );
+}
+```
+
+Image `url` is already absolute when Cloudinary is used. Locally it is a path such as `/uploads/...`, so prefix it with the API address. Remember the website needs a redeploy or revalidate when a post is published or unpublished if pages are built ahead of time.
 
 ## Inquiry form protections
 
