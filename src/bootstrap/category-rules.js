@@ -32,27 +32,27 @@ const SEPARATOR = ' › ';
 const categoryDb = (strapi) => strapi.db.query(CATEGORY);
 
 /**
- * Works out which parent a save wants, whatever shape the relation arrives in.
- * Returns undefined (parent not part of this save), null (parent removed) or a
- * documentId string.
+ * Works out which entry a to-one relation points to in a save, whatever shape
+ * it arrives in (admin form, REST API, scripts). Returns undefined (relation
+ * not part of this save), null (relation removed) or a documentId string.
  */
-async function intendedParent(strapi, value) {
+async function intendedDocumentId(strapi, value, uid = CATEGORY) {
   if (value === undefined) return undefined;
   if (value === null) return null;
   if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.length ? intendedParent(strapi, value[0]) : null;
+  if (Array.isArray(value)) return value.length ? intendedDocumentId(strapi, value[0], uid) : null;
 
   if (typeof value === 'object') {
     if (value.documentId) return value.documentId;
     if (Array.isArray(value.set)) {
-      return value.set.length ? intendedParent(strapi, value.set[0]) : null;
+      return value.set.length ? intendedDocumentId(strapi, value.set[0], uid) : null;
     }
     if (Array.isArray(value.connect) && value.connect.length) {
-      return intendedParent(strapi, value.connect[0]);
+      return intendedDocumentId(strapi, value.connect[0], uid);
     }
     if (Array.isArray(value.disconnect) && value.disconnect.length) return null;
     if (value.id !== undefined && value.id !== null) {
-      const row = await categoryDb(strapi).findOne({ where: { id: value.id } });
+      const row = await strapi.db.query(uid).findOne({ where: { id: value.id } });
       return row ? row.documentId : undefined;
     }
   }
@@ -210,7 +210,7 @@ function registerCategoryRules(strapi) {
         await normaliseSlug(strapi, ctx, data);
 
         if (isCategory) {
-          const parent = await intendedParent(strapi, data.parent);
+          const parent = await intendedDocumentId(strapi, data.parent);
           if (parent !== undefined) {
             await checkParent(strapi, ctx.params.documentId, parent);
           }
@@ -246,4 +246,4 @@ function registerCategoryRules(strapi) {
   });
 }
 
-module.exports = { registerCategoryRules, backfillCategoryPaths };
+module.exports = { registerCategoryRules, backfillCategoryPaths, intendedDocumentId };

@@ -12,6 +12,7 @@ const defaultPopulate = (ctx, next) => {
     ctx.query.populate = {
       coverImage: true,
       images: true,
+      mainCategory: true,
       category: { populate: { parent: true } },
       variants: { populate: { image: true } },
       specifications: true,
