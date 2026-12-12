@@ -120,6 +120,8 @@ For loading many products at once. In the admin panel open **Import products** (
 
 Also accepted: Short description, Description, Brand, Material, Colour, Finish, Pattern, Width (cm), Length (cm), Thickness (mm), Stock, Currency (default KES). Semicolon-separated files from some Excel regions work too. Up to 1000 rows per file. Pictures, variants and SEO are not in the CSV; add them on each product afterwards. Unknown columns are ignored and reported.
 
+Sample files for trying it out are in `samples/` (see `samples/README.md`).
+
 Technical: the page calls `GET /admin/product-import/template` and `POST /admin/product-import/run` (`{ csv, mode: "check" | "import" }`). Both need an admin login with permission to create Store Products. The logic is in `src/bootstrap/product-import.js`, the page in `src/admin/`.
 
 ## Blog
