@@ -2,6 +2,7 @@
 
 const seedCategories = require('./bootstrap/categories');
 const { registerCategoryRules, backfillCategoryPaths } = require('./bootstrap/category-rules');
+const { registerProductImportRoutes } = require('./bootstrap/product-import');
 const { registerArticleRules } = require('./bootstrap/article-rules');
 const { registerProductRules, backfillProductTypes } = require('./bootstrap/product-rules');
 const {
@@ -66,6 +67,8 @@ module.exports = {
     registerProductRules(strapi);
     // Blog posts: publish date, excerpt and reading time
     registerArticleRules(strapi);
+    // Bulk product import from CSV (admin-only endpoints, see src/bootstrap/product-import.js)
+    registerProductImportRoutes(strapi);
   },
 
   /**
