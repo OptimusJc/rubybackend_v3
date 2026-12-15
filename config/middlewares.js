@@ -14,6 +14,7 @@ module.exports = ({ env }) => [
             "market-assets.strapi.io",
             "dl.airtable.com",
             "res.cloudinary.com",
+            "https://cloudinary.com"
           ],
           "media-src": [
             "'self'",
@@ -22,6 +23,7 @@ module.exports = ({ env }) => [
             "market-assets.strapi.io",
             "dl.airtable.com",
             "res.cloudinary.com",
+            "https://cloudinary.com"
           ],
           upgradeInsecureRequests: null,
         },

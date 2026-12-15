@@ -480,8 +480,6 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
-<<<<<<< HEAD
-=======
 export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
   collectionName: 'articles';
   info: {
@@ -541,7 +539,6 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
   };
 }
 
->>>>>>> 8cec24732e0eced188929bbf645143224e37ce58
 export interface ApiBannerBanner extends Struct.CollectionTypeSchema {
   collectionName: 'banners';
   info: {
@@ -582,8 +579,6 @@ export interface ApiBannerBanner extends Struct.CollectionTypeSchema {
   };
 }
 
-<<<<<<< HEAD
-=======
 export interface ApiBlogCategoryBlogCategory
   extends Struct.CollectionTypeSchema {
   collectionName: 'blog_categories';
@@ -619,7 +614,6 @@ export interface ApiBlogCategoryBlogCategory
   };
 }
 
->>>>>>> 8cec24732e0eced188929bbf645143224e37ce58
 export interface ApiCategoryCategory extends Struct.CollectionTypeSchema {
   collectionName: 'categories';
   info: {
@@ -1501,13 +1495,9 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
-<<<<<<< HEAD
-      'api::banner.banner': ApiBannerBanner;
-=======
       'api::article.article': ApiArticleArticle;
       'api::banner.banner': ApiBannerBanner;
       'api::blog-category.blog-category': ApiBlogCategoryBlogCategory;
->>>>>>> 8cec24732e0eced188929bbf645143224e37ce58
       'api::category.category': ApiCategoryCategory;
       'api::contact.contact': ApiContactContact;
       'api::inquiry.inquiry': ApiInquiryInquiry;
