@@ -67,6 +67,7 @@ module.exports = ({ env }) => {
           ),
         },
         schema: env('DATABASE_SCHEMA', 'public'),
+      }
     },
     sqlite: {
       connection: {
