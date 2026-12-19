@@ -1,22 +1,29 @@
 {
-  "kind": "singleType",
+  "kind": "collectionType",
   "collectionName": "portfolios",
   "info": {
     "singularName": "portfolio",
     "pluralName": "portfolios",
-    "displayName": "portfolio",
-    "description": ""
+    "displayName": "Portfolio",
+    "description": "Past projects shown on the website: a title and a picture"
   },
   "options": {
     "draftAndPublish": true
   },
   "pluginOptions": {},
   "attributes": {
-    "portfolioItem": {
-      "displayName": "portfolioComponent",
-      "type": "component",
-      "repeatable": true,
-      "component": "portfolio-component.portfolio-component"
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 120
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "required": true,
+      "allowedTypes": [
+        "images"
+      ]
     }
   }
 }

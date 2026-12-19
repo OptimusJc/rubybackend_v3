@@ -3,6 +3,7 @@
 const seedCategories = require('./bootstrap/categories');
 const { registerCategoryRules, backfillCategoryPaths } = require('./bootstrap/category-rules');
 const { registerProductImportRoutes } = require('./bootstrap/product-import');
+const { registerPortfolioRules } = require('./bootstrap/portfolio-rules');
 const { registerArticleRules } = require('./bootstrap/article-rules');
 const { registerProductRules, backfillProductTypes } = require('./bootstrap/product-rules');
 const {
@@ -26,6 +27,7 @@ const PUBLIC_ACTIONS = [
   'api::banner.banner.findOne',
   'api::contact.contact.find',
   'api::portfolio.portfolio.find',
+  'api::portfolio.portfolio.findOne',
   'api::product.product.find',
   'api::article.article.find',
   'api::article.article.findOne',
@@ -34,25 +36,58 @@ const PUBLIC_ACTIONS = [
   'api::inquiry.inquiry.create',
 ];
 
-async function grantPublicPermissions(strapi) {
+// Public actions that existed when the store was first set up. Installs from
+// before the blog and portfolio changes already have these; only newer ones
+// are granted later (see grantNewPublicPermissions).
+const ORIGINAL_PUBLIC_ACTIONS = [
+  'api::store-product.store-product.find',
+  'api::store-product.store-product.findOne',
+  'api::category.category.find',
+  'api::category.category.findOne',
+  'api::banner.banner.find',
+  'api::banner.banner.findOne',
+  'api::contact.contact.find',
+  'api::portfolio.portfolio.find',
+  'api::product.product.find',
+  'api::inquiry.inquiry.create',
+];
+
+async function grantPublicPermissions(strapi, actions) {
   const publicRole = await strapi
     .query('plugin::users-permissions.role')
     .findOne({ where: { type: 'public' } });
 
   if (!publicRole) {
     strapi.log.warn('[bootstrap] Public role not found, skipping permissions');
-    return;
+    return false;
   }
 
   const permissionQuery = strapi.query('plugin::users-permissions.permission');
 
-  for (const action of PUBLIC_ACTIONS) {
+  for (const action of actions) {
     const existing = await permissionQuery.findOne({
       where: { action, role: publicRole.id },
     });
     if (!existing) {
       await permissionQuery.create({ data: { action, role: publicRole.id } });
     }
+  }
+  return true;
+}
+
+/**
+ * Grants public read access to API actions added after the first boot (blog,
+ * portfolio), once each. An action that was granted and later revoked in the
+ * admin panel is never granted again.
+ */
+async function grantNewPublicPermissions(strapi, store, firstBoot) {
+  const key = 'granted-public-actions';
+  const known = (await store.get({ key })) || (firstBoot ? [] : ORIGINAL_PUBLIC_ACTIONS);
+  const fresh = PUBLIC_ACTIONS.filter((action) => !known.includes(action));
+  if (!fresh.length) return;
+  if (await grantPublicPermissions(strapi, fresh)) {
+    await store.set({ key, value: PUBLIC_ACTIONS });
+    strapi.log.info(`[bootstrap] Public API access added for: ${fresh.join(', ')}`);
   }
 }
 
@@ -67,6 +102,8 @@ module.exports = {
     registerProductRules(strapi);
     // Blog posts: publish date, excerpt and reading time
     registerArticleRules(strapi);
+    // Portfolio items need a title and a picture to be published
+    registerPortfolioRules(strapi);
     // Bulk product import from CSV (admin-only endpoints, see src/bootstrap/product-import.js)
     registerProductImportRoutes(strapi);
   },
@@ -94,14 +131,24 @@ module.exports = {
     const initialized = await store.get({ key: 'initialized' });
 
     if (!initialized) {
-      await grantPublicPermissions(strapi);
+      await grantPublicPermissions(strapi, PUBLIC_ACTIONS);
 
       if (process.env.SEED_CATEGORIES !== 'false') {
         await seedCategories(strapi);
       }
 
       await store.set({ key: 'initialized', value: true });
+      await store.set({ key: 'granted-public-actions', value: PUBLIC_ACTIONS });
       strapi.log.info('[bootstrap] Store defaults applied');
+    } else {
+      await grantNewPublicPermissions(strapi, store, false);
+    }
+
+    // Portfolio used to be one entry holding a list; it is now one entry per
+    // project (title + picture). Remove the empty shell left by the old shape.
+    if (!(await store.get({ key: 'portfolio-shell-removed' }))) {
+      await strapi.db.query('api::portfolio.portfolio').deleteMany({ where: { title: { $null: true } } });
+      await store.set({ key: 'portfolio-shell-removed', value: true });
     }
 
     // Categories created before the "path" field existed get one.

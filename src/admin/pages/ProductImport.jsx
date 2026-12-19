@@ -112,7 +112,7 @@ export default function ProductImport() {
           <Step number={1} title="Download the template">
             <Typography>
               Open it in Excel or Google Sheets and add one product per row. Name and Product type
-              are required. Product type and Category must be spelled as they are in the dashboard.
+              are required. Product type and Sub-category must be spelled as they are in the dashboard.
               Leave a cell empty if you do not need it. Pictures are added afterwards on each
               product.
             </Typography>

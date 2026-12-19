@@ -17,8 +17,8 @@
  *    a new one. On an update, blank cells leave the existing value alone.
  *  - New products are saved as Draft unless the Publish column says yes.
  *  - Pictures are not part of the CSV; add them afterwards in the admin.
- *  - Product type and Category follow the same rules as the product form, so
- *    the Category must sit inside the chosen Product type.
+ *  - Product type and Sub-category follow the same rules as the product form, so
+ *    the Sub-category must sit inside the chosen Product type.
  */
 
 const slugifyLib = require('@sindresorhus/slugify');
@@ -73,7 +73,7 @@ const BOOLEAN_FIELDS = ['inStock', 'isFeatured', 'isNewArrival', 'madeToMeasure'
 const TEMPLATE_HEADERS = [
   'Name',
   'Product type',
-  'Category',
+  'Sub-category',
   'SKU',
   'Price',
   'Sale price',
@@ -249,12 +249,12 @@ async function buildPlan(strapi, csvText) {
     if (name.length >= 2) data.name = name;
     else if (!isUpdate || name) problems.push('Name is missing (at least 2 letters).');
 
-    // Product type and Category
+    // Product type and Sub-category
     const typeText = get('type');
     let type = null;
     if (!typeText) {
       if (!isUpdate) problems.push('Product type is missing.');
-      else if (get('category')) problems.push('Fill in Product type too when you change Category.');
+      else if (get('category')) problems.push('Fill in Product type too when you change Sub-category.');
     } else {
       type = mains.find((main) => matchesCategory(main, typeText));
       if (!type) {
@@ -276,10 +276,10 @@ async function buildPlan(strapi, csvText) {
         const anywhere = subs.find((sub) => matchesCategory(sub, categoryText));
         problems.push(
           anywhere
-            ? `Category "${categoryText}" belongs to ${anywhere.parentName}, not ${type.name}.`
+            ? `Sub-category "${categoryText}" belongs to ${anywhere.parentName}, not ${type.name}.`
             : inside.length
-              ? `Category "${categoryText}" was not found in ${type.name}. Choose one of: ${inside.map((sub) => sub.name).join(', ')}.`
-              : `${type.name} has no sub-categories, so leave Category empty.`
+              ? `Sub-category "${categoryText}" was not found in ${type.name}. Choose one of: ${inside.map((sub) => sub.name).join(', ')}.`
+              : `${type.name} has no sub-categories, so leave Sub-category empty.`
         );
       }
     }
@@ -425,7 +425,7 @@ async function template(strapi) {
         blank({
           Name: 'Example product (replace me)',
           'Product type': main.name,
-          Category: sub ? sub.name : '',
+          'Sub-category': sub ? sub.name : '',
           SKU: 'EX-001',
           Price: '2500',
           Currency: 'KES',
