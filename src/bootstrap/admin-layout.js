@@ -13,7 +13,7 @@
 const CATEGORY = 'api::category.category';
 const PRODUCT = 'api::store-product.store-product';
 const LAYOUT_VERSION = 2;
-const PRODUCT_LAYOUT_VERSION = 3;
+const PRODUCT_LAYOUT_VERSION = 4;
 const ARTICLE = 'api::article.article';
 const ARTICLE_LAYOUT_VERSION = 1;
 
@@ -207,15 +207,15 @@ async function applyProductAdminLayout(strapi) {
   tweak(
     'category',
     {
-      label: 'Category',
+      label: 'Sub-category',
       description:
-        'Optional. Pick a sub-category inside the product type, for example: Wallpapers › Kids. Leave empty if the type has no sub-categories.',
+        'Optional. Choose the Product type first, then pick a sub-category inside it, for example: Wallpapers › Kids. Leave empty if the type has no sub-categories.',
       placeholder: 'Pick a sub-category (optional)',
       mainField: 'path',
       visible: true,
       editable: true,
     },
-    { label: 'Category', mainField: 'path' }
+    { label: 'Sub-category', mainField: 'path' }
   );
   // The old fixed list is filled in automatically; no need to show it.
   tweak('productType', { visible: false, editable: false });

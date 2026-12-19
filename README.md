@@ -24,19 +24,21 @@ On the **first boot** the app creates the 8 top-level categories (plus sub-categ
 
 | Type | Purpose |
 | --- | --- |
-| **Store Product** (`/api/store-products`) | Catalogue items. **Product type** (`mainCategory`, required) is a main category such as Wallpapers; **Category** (`category`, optional) is a sub-category inside it. |
+| **Store Product** (`/api/store-products`) | Catalogue items. **Product type** (`mainCategory`, required) is a main category such as Wallpapers; **Sub-category** (`category` in the API, optional) is a sub-category inside it. |
 | **Category** (`/api/categories`) | Two-level tree through `parent` / `children`. Top-level categories have no parent. Each has a readable `path` such as `Wallpapers › Kids`. |
 | **Banner** (`/api/banners`) | Homepage and promo banners. |
 | **Inquiry** (`POST /api/inquiries`) | Quote, order and general requests. Write-only from the API; manage entries in the admin panel. |
 | **Blog Post** (`/api/articles`) | Blog posts. Rich-text `content` stored as JSON blocks, cover picture, **Topic** (`blogCategory`), author, date, related products and SEO. |
 | **Blog Topic** (`/api/blog-categories`) | Groups blog posts, for example "Decorating tips". No publish step needed. |
+| **Portfolio** (`/api/portfolios`) | Past projects: just a **title** and a **picture** per entry. Both are needed to publish. |
+| **Product** (`/api/product`) | Older single type kept for the existing frontend, not part of the shop catalogue. See [The older Product type](#the-older-product-type). |
 | **Contact** (`/api/contact`) | Single type: phone, WhatsApp, address, hours, social links. |
 
 A Store Product has the shared fields (name, slug, SKU, price, sale price, currency, `pricingUnit`, images, brand, material, colour, finish, pattern), size fields (`widthCm`, `lengthCm`, `thicknessMm`), repeatable **variants** (colourway, size, own price and stock) and free-form **specifications** (label and value, e.g. "Pattern repeat: 64cm"). `madeToMeasure` and `priceOnRequest` cover custom blinds and murals.
 
 `pricingUnit` can be `per-piece`, `per-roll`, `per-sqm`, `per-metre`, `per-panel` or `per-set`.
 
-The older `product`, `portfolio` and `contact` types, and the `subCategory`, `parents` and `productInfo` fields on Category, are unchanged so the existing frontend keeps working. Migrate content to Store Product when ready, then remove them.
+The older `product` and `contact` types, and the `subCategory`, `parents` and `productInfo` fields on Category, are unchanged so the existing frontend keeps working.
 
 ## Managing categories in the admin
 
@@ -54,10 +56,10 @@ Open **Content Manager > Store Product > Create new entry**.
 
 1. Type the **name**. Leave the slug blank.
 2. **Product type** (required): pick a main category, for example Wallpapers. The list is your main categories, so a main category you add later appears here automatically.
-3. **Category** (optional): pick a sub-category inside that type, for example `Wallpapers › Kids`. This list shows sub-categories only, and typing narrows it. Leave it empty for types that have no sub-categories (Fluted Panels, Flatboards).
+3. **Sub-category** (optional): pick a sub-category inside that type, for example `Wallpapers › Kids`. This list shows sub-categories only, and typing narrows it. Leave it empty for types that have no sub-categories (Fluted Panels, Flatboards).
 4. Fill in the rest and **Save**. **Publish** when the product should appear in the shop.
 
-If the Category does not belong to the chosen Product type, saving is refused with a message saying which type it belongs to.
+If the Sub-category does not belong to the chosen Product type, saving is refused with a message saying which type it belongs to.
 
 The earlier fixed `productType` list is hidden and kept up to date automatically for the original eight types (so older API filters such as `filters[productType][$eq]=carpet` still work). For new code, filter on `mainCategory` and `category`.
 
@@ -110,7 +112,7 @@ For loading many products at once. In the admin panel open **Import products** (
 | Column | Notes |
 | --- | --- |
 | Product type | A main category name or slug, e.g. `Window Blinds`. |
-| Category | Optional sub-category inside that type, e.g. `Zebra Blinds`. Must belong to the chosen type. |
+| Sub-category | Optional sub-category inside that type, e.g. `Zebra Blinds`. Must belong to the chosen type. |
 | SKU | The product code. A SKU that already exists **updates** that product (empty cells keep the existing value); a new SKU creates one. |
 | Price, Sale price | `1850`, `1,850` and `KES 1850` all work. |
 | Pricing unit | `per-roll`, `per roll`, `per sqm`, ... (per-piece, per-roll, per-sqm, per-metre, per-panel, per-set). |
@@ -123,6 +125,31 @@ Also accepted: Short description, Description, Brand, Material, Colour, Finish, 
 Sample files for trying it out are in `samples/` (see `samples/README.md`).
 
 Technical: the page calls `GET /admin/product-import/template` and `POST /admin/product-import/run` (`{ csv, mode: "check" | "import" }`). Both need an admin login with permission to create Store Products. The logic is in `src/bootstrap/product-import.js`, the page in `src/admin/`.
+
+## Portfolio
+
+Each portfolio entry is a **title** and a **picture**. In the admin: **Content Manager > Portfolio > Create new entry**, type the title, add the picture, **Publish**. A project cannot be published without both.
+
+```
+GET /api/portfolios                  all published projects, newest first, picture included
+GET /api/portfolios/:documentId      one project
+```
+
+```json
+{ "data": [ { "documentId": "...", "title": "Hotel lobby", "image": { "url": "/uploads/lobby.png", "width": 1200, "height": 800 } } ] }
+```
+
+With Cloudinary the picture `url` is already absolute; locally it is a path, so prefix the API address. `sort`, `pagination` and `filters[title][$containsi]=villa` work as on the other endpoints.
+
+Upgrading: Portfolio used to be a single entry holding a list of items at `/api/portfolio`. It is now one entry per project at `/api/portfolios`, so update the website's request. Items stored in the old shape are not carried over; re-add them as separate entries.
+
+## The older Product type
+
+**Content Manager > Product** (`api::product.product`, API `/api/product`) is a leftover from the original project, before Store Product existed. It is a single type, so there is exactly one of it: a single page of content whose only field is a repeatable list of items (title, rich-text description, picture), the same item shape the old Portfolio used. It was a simple way to edit one "our products" style showcase list on a page; it is not the shop catalogue.
+
+- It has no prices, categories, SKUs, variants, stock or inquiry link, so nothing in the store logic uses it (searching, product type and sub-category rules, bulk import, SEO fallbacks and the publish guide all work on **Store Product**).
+- Its API returns nothing until someone adds items and publishes the page, and items and pictures only appear with `populate` (for example `?populate[products][populate]=image`).
+- It is kept, untouched, so the existing frontend keeps working. If the website does not call `/api/product`, it can be removed. Use Store Product for everything you sell.
 
 ## Blog
 

@@ -68,7 +68,7 @@ async function checkTypeAndCategory(strapi, ctx, data) {
   if (!type) throw new ValidationError('The chosen Product type could not be found.');
   if (type.parent) {
     throw new ValidationError(
-      `"${type.path || type.name}" is a sub-category. Product type must be a main category such as Wallpapers; choose the sub-category under Category instead.`
+      `"${type.path || type.name}" is a sub-category. Product type must be a main category such as Wallpapers; choose it under Sub-category instead.`
     );
   }
 
@@ -85,16 +85,16 @@ async function checkTypeAndCategory(strapi, ctx, data) {
     where: { documentId: categoryId },
     populate: { parent: true },
   });
-  if (!category) throw new ValidationError('The chosen Category could not be found.');
+  if (!category) throw new ValidationError('The chosen Sub-category could not be found.');
 
   if (!category.parent) {
     throw new ValidationError(
-      `"${category.name}" is a main category. Pick it as the Product type, and use Category only for a sub-category inside it (or leave Category empty).`
+      `"${category.name}" is a main category. Pick it as the Product type, and use Sub-category only for a sub-category inside it (or leave Sub-category empty).`
     );
   }
   if (category.parent.documentId !== type.documentId) {
     throw new ValidationError(
-      `"${category.path || category.name}" is not inside "${type.name}". Choose a category under ${type.name}, or change the Product type.`
+      `"${category.path || category.name}" is not inside "${type.name}". Choose a sub-category under ${type.name}, or change the Product type.`
     );
   }
 }
